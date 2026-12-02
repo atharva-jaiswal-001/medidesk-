@@ -1,0 +1,554 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediDesk | Hospital Management</title>
+<style>
+:root{
+ --bg:#f4f7fb;--card:#fff;--text:#172033;
+ --muted:#758198;--primary:#3978f6;--border:#e7ecf3;
+ --green:#16a779;--red:#e65353;--shadow:0 5px 25px rgba(30,50,90,.06)
+}
+body.dark{
+ --bg:#111827;--card:#1f2937;--text:#f3f4f6;
+ --muted:#a5b0c2;--border:#374151;--shadow:none
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);transition:.2s}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:var(--card);border-right:1px solid var(--border);padding:25px 17px;position:fixed;height:100vh;z-index:5}
+.logo{font-size:25px;font-weight:800;color:var(--primary);padding:5px 10px 30px}
+.logo span{color:var(--text)}
+.nav-label{font-size:11px;color:var(--muted);font-weight:bold;padding:10px}
+.nav button{width:100%;border:0;background:transparent;color:var(--muted);padding:13px 14px;text-align:left;border-radius:9px;margin:3px 0;font-size:14px}
+.nav button.active,.nav button:hover{background:#eaf1ff;color:var(--primary)}
+.dark .nav button.active,.dark .nav button:hover{background:#293b5e}
+.main{margin-left:245px;width:calc(100% - 245px);padding:30px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:15px}
+h1{font-size:25px}
+.subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+.top-actions{display:flex;gap:10px;align-items:center}
+.btn{border:0;padding:11px 16px;border-radius:8px;background:var(--primary);color:white;font-weight:600;font-size:13px}
+.btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:#fff0f0;color:var(--red)}
+.btn.success{background:#e5f8f0;color:#13855e}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:25px}
+.stat{background:var(--card);padding:21px;border:1px solid var(--border);border-radius:13px;box-shadow:var(--shadow)}
+.stat p{font-size:13px;color:var(--muted)}
+.stat h2{font-size:27px;margin:12px 0 5px}
+.stat small{color:var(--green)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:22px;margin-bottom:22px;box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.panel-head h2{font-size:17px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th{text-align:left;font-size:12px;color:var(--muted);padding:13px;border-bottom:1px solid var(--border)}
+td{padding:15px 13px;border-bottom:1px solid var(--border);font-size:13px}
+.badge{padding:6px 9px;border-radius:20px;font-size:11px;font-weight:bold;background:#e8f0ff;color:#3978f6}
+.badge.Completed{background:#e5f8f0;color:#13855e}
+.badge.Cancelled{background:#fff0f0;color:#e65353}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{border:0;padding:7px 9px;border-radius:6px;font-size:11px}
+.search{padding:11px 13px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);width:220px;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}
+.person{border:1px solid var(--border);padding:18px;border-radius:12px}
+.avatar{width:43px;height:43px;border-radius:12px;background:#eaf1ff;color:var(--primary);display:grid;place-items:center;font-size:18px;font-weight:bold;margin-bottom:13px}
+.person h3{font-size:15px;margin-bottom:6px}
+.person p{font-size:12px;color:var(--muted);margin:5px 0}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.modal-bg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}
+.modal-bg.show{display:flex}
+.modal{width:100%;max-width:480px;background:var(--card);padding:25px;border-radius:15px;max-height:90vh;overflow:auto}
+.modal h2{font-size:20px;margin-bottom:20px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:7px;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary)}
+.modal-buttons{display:flex;gap:10px;margin-top:20px}
+.modal-buttons button{flex:1}
+.toast{position:fixed;bottom:25px;right:25px;background:#172033;color:white;padding:14px 20px;border-radius:9px;display:none;z-index:20;font-size:13px}
+.toast.show{display:block}
+.page{display:none}
+.page.active{display:block}
+@media(max-width:850px){
+ .sidebar{width:190px}.main{margin-left:190px;width:calc(100% - 190px);padding:20px}
+ .cards{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+ .app{display:block}
+ .sidebar{position:static;width:100%;height:auto;padding:12px}
+ .logo{padding:5px 8px 12px}
+ .nav{display:flex;overflow-x:auto;gap:5px}
+ .nav-label{display:none}
+ .nav button{white-space:nowrap;width:auto;padding:10px;font-size:12px}
+ .main{margin:0;width:100%;padding:16px}
+ .topbar{align-items:flex-start}
+ h1{font-size:21px}
+ .top-actions{flex-wrap:wrap;justify-content:flex-end}
+ .cards{gap:10px}
+ .stat{padding:15px}
+ .stat h2{font-size:23px}
+ .panel{padding:15px}
+ .search{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="logo">✚ Medi<span>Desk</span></div>
+ <div class="nav-label">MAIN MENU</div>
+ <nav class="nav">
+  <button class="active" data-page="dashboard">▦ Dashboard</button>
+  <button data-page="appointments">▣ Appointments</button>
+  <button data-page="patients">♙ Patients</button>
+  <button data-page="doctors">⚕ Doctors</button>
+ </nav>
+</aside>
+
+<main class="main">
+ <header class="topbar">
+  <div>
+   <h1 id="pageTitle">Dashboard</h1>
+   <p class="subtitle">Welcome to MediDesk Management System</p>
+  </div>
+  <div class="top-actions">
+   <button class="btn secondary" id="themeBtn">☾ Theme</button>
+   <button class="btn" id="headerBook">+ Book Appointment</button>
+  </div>
+ </header>
+
+ <section class="page active" id="dashboard">
+  <div class="cards">
+   <div class="stat"><p>Total Patients</p><h2 id="totalPatients">0</h2><small>Registered patients</small></div>
+   <div class="stat"><p>Total Doctors</p><h2 id="totalDoctors">4</h2><small>Available doctors</small></div>
+   <div class="stat"><p>Appointments</p><h2 id="totalAppointments">0</h2><small>All bookings</small></div>
+   <div class="stat"><p>Scheduled</p><h2 id="scheduledAppointments">0</h2><small>Upcoming bookings</small></div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h2>Recent Appointments</h2><button class="btn secondary" data-goto="appointments">View All</button></div>
+   <div class="table-wrap"><table>
+    <thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+    <tbody id="recentTable"></tbody>
+   </table></div>
+  </div>
+ </section>
+
+ <section class="page" id="appointments">
+  <div class="panel">
+   <div class="panel-head">
+    <h2>All Appointments</h2>
+    <div class="top-actions">
+     <input class="search" id="appointmentSearch" placeholder="Search patient or doctor...">
+     <button class="btn" id="addAppointment">+ New Booking</button>
+    </div>
+   </div>
+   <div class="table-wrap"><table>
+    <thead><tr><th>Patient</th><th>Phone</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="appointmentTable"></tbody>
+   </table></div>
+  </div>
+ </section>
+
+ <section class="page" id="patients">
+  <div class="panel">
+   <div class="panel-head">
+    <h2>Patient Directory</h2>
+    <div class="top-actions">
+     <input class="search" id="patientSearch" placeholder="Search patients...">
+     <button class="btn" id="addPatient">+ Add Patient</button>
+    </div>
+   </div>
+   <div class="grid" id="patientGrid"></div>
+  </div>
+ </section>
+
+ <section class="page" id="doctors">
+  <div class="panel">
+   <div class="panel-head"><h2>Our Doctors</h2></div>
+   <div class="grid" id="doctorGrid"></div>
+  </div>
+ </section>
+</main>
+</div>
+
+<!-- Appointment Modal -->
+<div class="modal-bg" id="appointmentModal">
+ <form class="modal" id="appointmentForm">
+  <h2>Book New Appointment</h2>
+  <div class="field">
+   <label>Patient Full Name *</label>
+   <input id="bookingName" placeholder="Enter patient name" required>
+  </div>
+  <div class="field">
+   <label>Mobile Number *</label>
+   <input id="bookingPhone" type="tel" placeholder="Enter mobile number" required>
+  </div>
+  <div class="field">
+   <label>Select Doctor *</label>
+   <select id="bookingDoctor" required></select>
+  </div>
+  <div class="field">
+   <label>Appointment Date *</label>
+   <input id="bookingDate" type="date" required>
+  </div>
+  <div class="field">
+   <label>Appointment Time *</label>
+   <input id="bookingTime" type="time" required>
+  </div>
+  <div class="field">
+   <label>Reason for Visit</label>
+   <textarea id="bookingReason" rows="3" placeholder="Enter reason (optional)"></textarea>
+  </div>
+  <div class="modal-buttons">
+   <button type="button" class="btn secondary" data-close="appointmentModal">Cancel</button>
+   <button type="submit" class="btn">Confirm Booking</button>
+  </div>
+ </form>
+</div>
+
+<!-- Patient Modal -->
+<div class="modal-bg" id="patientModal">
+ <form class="modal" id="patientForm">
+  <h2>Add New Patient</h2>
+  <div class="field"><label>Full Name *</label><input id="patientName" required placeholder="Patient name"></div>
+  <div class="field"><label>Mobile Number *</label><input id="patientPhone" type="tel" required placeholder="Mobile number"></div>
+  <div class="field"><label>Age</label><input id="patientAge" type="number" min="0" max="120" placeholder="Age"></div>
+  <div class="field"><label>Gender</label>
+   <select id="patientGender"><option>Not specified</option><option>Male</option><option>Female</option><option>Other</option></select>
+  </div>
+  <div class="modal-buttons">
+   <button type="button" class="btn secondary" data-close="patientModal">Cancel</button>
+   <button type="submit" class="btn">Save Patient</button>
+  </div>
+ </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const doctors = [
+ {id:1,name:"Dr. Rahul Sharma",speciality:"Cardiologist",experience:"10 years"},
+ {id:2,name:"Dr. Priya Verma",speciality:"Dermatologist",experience:"8 years"},
+ {id:3,name:"Dr. Amit Gupta",speciality:"Neurologist",experience:"12 years"},
+ {id:4,name:"Dr. Neha Singh",speciality:"General Physician",experience:"6 years"}
+];
+
+let patients = JSON.parse(localStorage.getItem("medidesk_v2_patients") || "[]");
+let appointments = JSON.parse(localStorage.getItem("medidesk_v2_appointments") || "[]");
+
+function save(){
+ localStorage.setItem("medidesk_v2_patients",JSON.stringify(patients));
+ localStorage.setItem("medidesk_v2_appointments",JSON.stringify(appointments));
+}
+
+function localToday(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function normalizePhone(phone){
+ return String(phone || "").replace(/\D/g,"");
+}
+
+function doctorName(id){
+ const d=doctors.find(x=>x.id===Number(id));
+ return d ? d.name : "Unknown Doctor";
+}
+
+function patientById(id){
+ return patients.find(p=>p.id===Number(id));
+}
+
+function notify(message){
+ const t=$("toast");
+ t.textContent=message;
+ t.classList.add("show");
+ setTimeout(()=>t.classList.remove("show"),2800);
+}
+
+function openModal(id){
+ $(id).classList.add("show");
+}
+
+function closeModal(id){
+ $(id).classList.remove("show");
+}
+
+function showPage(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $(page).classList.add("active");
+ document.querySelectorAll(".nav button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===page);
+ });
+ const titles={dashboard:"Dashboard",appointments:"Appointments",patients:"Patients",doctors:"Doctors"};
+ $("pageTitle").textContent=titles[page];
+ render();
+}
+
+document.querySelectorAll(".nav button").forEach(btn=>{
+ btn.addEventListener("click",()=>showPage(btn.dataset.page));
+});
+
+document.querySelectorAll("[data-goto]").forEach(btn=>{
+ btn.addEventListener("click",()=>showPage(btn.dataset.goto));
+});
+
+$("headerBook").addEventListener("click",openBooking);
+$("addAppointment").addEventListener("click",openBooking);
+$("addPatient").addEventListener("click",()=>openModal("patientModal"));
+
+function openBooking(){
+ $("appointmentForm").reset();
+ $("bookingDate").min=localToday();
+ $("bookingDate").value=localToday();
+ populateDoctors();
+ openModal("appointmentModal");
+}
+
+function populateDoctors(){
+ $("bookingDoctor").innerHTML='<option value="">Choose a doctor</option>'+
+ doctors.map(d=>`<option value="${d.id}">${safe(d.name)} — ${safe(d.speciality)}</option>`).join("");
+}
+
+// IMPORTANT: Direct name + phone booking, no prior registration needed.
+$("appointmentForm").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ const name=$("bookingName").value.trim();
+ const phone=$("bookingPhone").value.trim();
+ const digits=normalizePhone(phone);
+ const doctorId=Number($("bookingDoctor").value);
+ const date=$("bookingDate").value;
+ const time=$("bookingTime").value;
+ const reason=$("bookingReason").value.trim();
+
+ if(!name || !phone || digits.length<7 || digits.length>15){
+  notify("Please enter a valid patient name and phone number.");
+  return;
+ }
+
+ if(!doctorId || !date || !time){
+  notify("Please fill all required appointment details.");
+  return;
+ }
+
+ if(date<localToday()){
+  notify("Please select today or a future date.");
+  return;
+ }
+
+ // Find existing patient using phone number.
+ let patient=patients.find(p=>normalizePhone(p.phone)===digits);
+
+ // Automatically create patient if not registered.
+ if(!patient){
+  patient={
+   id:Date.now(),
+   name:name,
+   phone:phone,
+   age:"",
+   gender:"Not specified"
+  };
+  patients.unshift(patient);
+ }else{
+  // Update the existing patient's name if needed.
+  patient.name=name;
+  patient.phone=phone;
+ }
+
+ const appointment={
+  id:Date.now()+1,
+  patientId:patient.id,
+  doctorId:doctorId,
+  date:date,
+  time:time,
+  reason:reason,
+  status:"Scheduled",
+  createdAt:Date.now()
+ };
+
+ appointments.unshift(appointment);
+ save();
+ closeModal("appointmentModal");
+ render();
+ notify("Appointment booked successfully!");
+});
+
+// Add patient manually
+$("patientForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const name=$("patientName").value.trim();
+ const phone=$("patientPhone").value.trim();
+ const age=$("patientAge").value;
+ const gender=$("patientGender").value;
+ const digits=normalizePhone(phone);
+
+ if(!name || digits.length<7 || digits.length>15){
+  notify("Please enter valid patient details.");
+  return;
+ }
+
+ if(patients.some(p=>normalizePhone(p.phone)===digits)){
+  notify("This phone number is already registered.");
+  return;
+ }
+
+ patients.unshift({
+  id:Date.now(),
+  name:name,
+  phone:phone,
+  age:age,
+  gender:gender
+ });
+ save();
+ closeModal("patientModal");
+ $("patientForm").reset();
+ render();
+ notify("Patient added successfully!");
+});
+
+document.querySelectorAll("[data-close]").forEach(btn=>{
+ btn.addEventListener("click",()=>closeModal(btn.dataset.close));
+});
+
+document.querySelectorAll(".modal-bg").forEach(bg=>{
+ bg.addEventListener("click",e=>{
+  if(e.target===bg) bg.classList.remove("show");
+ });
+});
+
+// Appointment actions
+document.addEventListener("click",function(e){
+ const btn=e.target.closest("[data-action]");
+ if(!btn)return;
+ const id=Number(btn.dataset.id);
+ const action=btn.dataset.action;
+ const appt=appointments.find(a=>a.id===id);
+ if(!appt)return;
+
+ if(action==="complete"){
+  appt.status="Completed";
+ }else if(action==="cancel"){
+  appt.status="Cancelled";
+ }else if(action==="delete"){
+  if(!confirm("Delete this appointment?"))return;
+  appointments=appointments.filter(a=>a.id!==id);
+ }
+ save();
+ render();
+ notify("Appointment updated.");
+});
+
+// Search
+$("appointmentSearch").addEventListener("input",renderAppointments);
+$("patientSearch").addEventListener("input",renderPatients);
+
+function renderStats(){
+ $("totalPatients").textContent=patients.length;
+ $("totalDoctors").textContent=doctors.length;
+ $("totalAppointments").textContent=appointments.length;
+ $("scheduledAppointments").textContent=appointments.filter(a=>a.status==="Scheduled").length;
+}
+
+function appointmentRows(list,showActions){
+ if(!list.length)return `<tr><td colspan="${showActions?7:5}" class="empty">No appointments found.</td></tr>`;
+
+ return list.map(a=>{
+  const p=patientById(a.patientId);
+  const name=p?p.name:"Unknown Patient";
+  const phone=p?p.phone:"—";
+  return `<tr>
+   <td><strong>${safe(name)}</strong></td>
+   ${showActions?`<td>${safe(phone)}</td>`:""}
+   <td>${safe(doctorName(a.doctorId))}</td>
+   <td>${safe(a.date)}</td>
+   <td>${safe(a.time)}</td>
+   <td><span class="badge ${safe(a.status)}">${safe(a.status)}</span></td>
+   ${showActions?`<td><div class="actions">
+    ${a.status==="Scheduled"?`
+     <button class="success" data-action="complete" data-id="${a.id}">Complete</button>
+     <button class="danger" data-action="cancel" data-id="${a.id}">Cancel</button>`:""}
+    <button class="secondary" data-action="delete" data-id="${a.id}">Delete</button>
+   </div></td>`:""}
+  </tr>`;
+ }).join("");
+}
+
+function renderAppointments(){
+ const q=$("appointmentSearch").value.toLowerCase();
+ const list=appointments.filter(a=>{
+  const p=patientById(a.patientId);
+  return (p?.name||"").toLowerCase().includes(q) ||
+   doctorName(a.doctorId).toLowerCase().includes(q) ||
+   (p?.phone||"").includes(q);
+ });
+ $("appointmentTable").innerHTML=appointmentRows(list,true);
+}
+
+function renderPatients(){
+ const q=$("patientSearch").value.toLowerCase();
+ const list=patients.filter(p=>
+  p.name.toLowerCase().includes(q)||String(p.phone).includes(q)
+ );
+
+ $("patientGrid").innerHTML=list.length?list.map(p=>`
+  <div class="person">
+   <div class="avatar">${safe(p.name.charAt(0).toUpperCase())}</div>
+   <h3>${safe(p.name)}</h3>
+   <p>📞 ${safe(p.phone)}</p>
+   <p>Age: ${safe(p.age||"Not specified")}</p>
+   <p>Gender: ${safe(p.gender||"Not specified")}</p>
+  </div>
+ `).join(""):`<div class="empty">No patients found.</div>`;
+}
+
+function renderDoctors(){
+ $("doctorGrid").innerHTML=doctors.map(d=>`
+  <div class="person">
+   <div class="avatar">⚕</div>
+   <h3>${safe(d.name)}</h3>
+   <p>${safe(d.speciality)}</p>
+   <p>Experience: ${safe(d.experience)}</p>
+   <p style="color:var(--green)">● Available for appointments</p>
+  </div>
+ `).join("");
+}
+
+function render(){
+ renderStats();
+ $("recentTable").innerHTML=appointmentRows(appointments.slice(0,5),false);
+ renderAppointments();
+ renderPatients();
+ renderDoctors();
+}
+
+// Theme
+if(localStorage.getItem("medidesk_theme")==="dark"){
+ document.body.classList.add("dark");
+ $("themeBtn").textContent="☀ Theme";
+}
+
+$("themeBtn").addEventListener("click",()=>{
+ document.body.classList.toggle("dark");
+ const dark=document.body.classList.contains("dark");
+ localStorage.setItem("medidesk_theme",dark?"dark":"light");
+ $("themeBtn").textContent=dark?"☀ Theme":"☾ Theme";
+});
+
+render();
+</script>
+</body>
+</html>
